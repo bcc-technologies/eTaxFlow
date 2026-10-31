@@ -2,17 +2,12 @@ import json
 from pathlib import Path
 
 from django.core.management import call_command
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.test.utils import captured_stdout
 
 from ecf.dgii.endpoints import get_software_registration_metadata
 from ecf.models import ECFDocument
-from ecf.views.dgii_public_endpoints import (
-    dgii_aprobacion_comercial_ecf,
-    dgii_autenticacion_semilla,
-    dgii_autenticacion_validacioncertificado,
-    dgii_recepcion_ecf,
-)
+from documents.models import Document
 
 
 class DGIISoftwareRegistrationMetadataTests(TestCase):
@@ -75,26 +70,22 @@ class DGIIEndpointPlanCommandTests(TestCase):
 
 class DGIIPublicEndpointStubTests(TestCase):
     def setUp(self):
-        self.factory = RequestFactory()
-        self.views = (
-            ("/fe/recepcion/api/ecf", dgii_recepcion_ecf),
-            ("/fe/aprobacioncomercial/api/ecf", dgii_aprobacion_comercial_ecf),
-            ("/fe/autenticacion/api/semilla", dgii_autenticacion_semilla),
-            (
-                "/fe/autenticacion/api/validacioncertificado",
-                dgii_autenticacion_validacioncertificado,
-            ),
+        self.routes = (
+            "/fe/recepcion/api/ecf",
+            "/fe/aprobacioncomercial/api/ecf",
+            "/fe/autenticacion/api/semilla",
+            "/fe/autenticacion/api/validacioncertificado",
         )
 
     def test_disabled_stubs_return_503_not_compliant(self):
         before_ecf = ECFDocument.objects.count()
-        for _route, view in self.views:
-            request = self.factory.post(
-                _route,
+        before_documents = Document.objects.count()
+        for route in self.routes:
+            response = self.client.post(
+                route,
                 data=b"<ECF/>",
                 content_type="application/xml",
             )
-            response = view(request)
             self.assertEqual(response.status_code, 503)
             payload = json.loads(response.content)
             self.assertEqual(payload["status"], "DISABLED")
@@ -103,15 +94,16 @@ class DGIIPublicEndpointStubTests(TestCase):
             self.assertIsNone(payload["track_id"])
             self.assertIn("message", payload)
         self.assertEqual(ECFDocument.objects.count(), before_ecf)
+        self.assertEqual(Document.objects.count(), before_documents)
 
     @override_settings(ETAXFLOW_ENABLE_PUBLIC_DGII_ENDPOINTS=True)
-    def test_enabled_flag_still_not_implemented(self):
-        request = self.factory.get("/fe/recepcion/api/ecf")
-        response = dgii_recepcion_ecf(request)
-        self.assertEqual(response.status_code, 503)
-        payload = json.loads(response.content)
-        self.assertEqual(payload["status"], "NOT_IMPLEMENTED")
-        self.assertEqual(payload["compliance_status"], "NOT_DGII_COMPLIANT")
+    def test_all_public_routes_remain_disabled_even_if_flag_is_set(self):
+        for route in self.routes:
+            response = self.client.get(route)
+            self.assertEqual(response.status_code, 503)
+            payload = json.loads(response.content)
+            self.assertEqual(payload["status"], "DISABLED")
+            self.assertFalse(payload["dgii_submission_allowed"])
 
 
 class DGIIRreadinessEndpointBlockerTests(TestCase):

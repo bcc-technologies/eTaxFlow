@@ -19,9 +19,15 @@ from django.contrib import admin
 from django.urls import include, path
 
 from core.views import healthz
+from documents.views import download_document
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("admin/", admin.site.urls),
+    path(
+        "documents/<int:document_id>/download/",
+        download_document,
+        name="document_download",
+    ),
     path("", include("ecf.urls")),
 ]

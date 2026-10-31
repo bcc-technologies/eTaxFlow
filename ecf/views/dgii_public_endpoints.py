@@ -1,8 +1,7 @@
-"""Disabled public DGII endpoint stubs (503 JSON when not enabled)."""
+"""Disabled public DGII endpoint stubs (always 503 JSON)."""
 
 from __future__ import annotations
 
-from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -17,19 +16,6 @@ def disabled_endpoint_payload() -> dict:
 
 def _endpoint_response(request: HttpRequest) -> HttpResponse:
     # Intentionally ignore request.body — no XML parse, no auth, no persistence.
-    if getattr(settings, "ETAXFLOW_ENABLE_PUBLIC_DGII_ENDPOINTS", False):
-        return JsonResponse(
-            {
-                "status": "NOT_IMPLEMENTED",
-                "compliance_status": "NOT_DGII_COMPLIANT",
-                "dgii_submission_allowed": False,
-                "track_id": None,
-                "message": (
-                    "Public DGII endpoint route exists but live processing is not implemented."
-                ),
-            },
-            status=503,
-        )
     return JsonResponse(build_disabled_receiver_response(), status=503)
 
 

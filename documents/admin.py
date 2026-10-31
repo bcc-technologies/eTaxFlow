@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
 
 from .models import Document
 
@@ -16,6 +18,7 @@ class DocumentAdmin(admin.ModelAdmin):
         "mime_type",
         "file_size",
         "created_at",
+        "download_link",
     )
     search_fields = (
         "internal_code",
@@ -36,5 +39,12 @@ class DocumentAdmin(admin.ModelAdmin):
             "internal_code",
         ]
         if obj is not None:
-            return readonly
+            return [*readonly, "download_link"]
         return readonly
+
+    @admin.display(description="Download")
+    def download_link(self, obj):
+        if not obj.pk or not obj.file:
+            return "-"
+        url = reverse("document_download", args=[obj.pk])
+        return format_html('<a class="button" href="{}">Download</a>', url)
