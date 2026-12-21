@@ -85,6 +85,53 @@ class ECFDocument(models.Model):
         return bool(self.xml_signed_file)
 
 
+class DGIISubmissionJob(models.Model):
+    """PostgreSQL-backed async queue for DGII submissions, TrackId polling, and contingency."""
+
+    JOB_TYPES = [
+        ("SUBMIT_ECF", "Submit e-CF"),
+        ("POLL_STATUS", "Poll TrackId Status"),
+        ("SUBMIT_ACECF", "Submit Commercial Approval (ACECF)"),
+        ("SUBMIT_ARECF", "Submit Receipt Acknowledgment (ARECF)"),
+    ]
+    STATUSES = [
+        ("PENDING", "Pending"),
+        ("IN_PROGRESS", "In Progress"),
+        ("RETRY_SCHEDULED", "Retry Scheduled"),
+        ("CONTINGENCY_HOLD", "Contingency Hold"),
+        ("SUCCEEDED", "Succeeded"),
+        ("FAILED", "Failed"),
+    ]
+
+    ecf_document = models.ForeignKey(
+        ECFDocument,
+        on_delete=models.CASCADE,
+        related_name="submission_jobs",
+    )
+    job_type = models.CharField(max_length=32, choices=JOB_TYPES)
+    status = models.CharField(max_length=32, choices=STATUSES, default="PENDING")
+    idempotency_key = models.CharField(max_length=128, unique=True)
+    attempts = models.PositiveIntegerField(default=0)
+    max_attempts = models.PositiveIntegerField(default=5)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    track_id = models.CharField(max_length=255, null=True, blank=True)
+    last_error_code = models.CharField(max_length=64, blank=True)
+    last_error_message = models.TextField(blank=True)
+    payload_metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["next_attempt_at", "created_at"]
+        indexes = [
+            models.Index(fields=["status", "next_attempt_at"], name="dgii_job_due_idx"),
+            models.Index(fields=["ecf_document", "job_type"], name="dgii_job_ecf_type_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.job_type} [{self.status}] ({self.idempotency_key})"
+
+
 class InboundXMLLabRecord(models.Model):
     """NON_PRODUCTION_LAB_ONLY analysis row. Not a fiscal document. Not DGII evidence."""
 

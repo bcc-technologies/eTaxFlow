@@ -4,7 +4,7 @@ from django.contrib import admin
 from invoicing.admin import InvoiceAdmin
 
 from .admin_actions import ECF_INVOICE_ADMIN_ACTIONS
-from .models import ECFDocument
+from .models import DGIISubmissionJob, ECFDocument
 
 # Attach e-CF / e-NCF actions to InvoiceAdmin from the ecf layer (keeps invoicing acyclic).
 InvoiceAdmin.register_extension_actions(ECF_INVOICE_ADMIN_ACTIONS)
@@ -85,6 +85,34 @@ class ECFDocumentAdmin(admin.ModelAdmin):
                 ),
             },
         ),
+    )
+
+
+@admin.register(DGIISubmissionJob)
+class DGIISubmissionJobAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "ecf_document",
+        "job_type",
+        "status",
+        "attempts",
+        "max_attempts",
+        "track_id",
+        "next_attempt_at",
+        "updated_at",
+    )
+    list_select_related = ("ecf_document", "ecf_document__invoice")
+    list_per_page = 50
+    list_filter = ("job_type", "status")
+    search_fields = ("idempotency_key", "track_id", "ecf_document__invoice__internal_code")
+    readonly_fields = (
+        "idempotency_key",
+        "attempts",
+        "track_id",
+        "last_error_code",
+        "last_error_message",
+        "created_at",
+        "updated_at",
     )
 
 

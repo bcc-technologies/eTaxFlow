@@ -49,6 +49,10 @@ def build_dgii_settings(*, debug: bool) -> dict[str, Any]:
         "ETAXFLOW_ENABLE_PUBLIC_DGII_ENDPOINTS": env_bool(
             "ETAXFLOW_ENABLE_PUBLIC_DGII_ENDPOINTS", "false"
         ),
+        # Dual-key gate: active inbound processing requires BOTH flags explicitly enabled.
+        "ETAXFLOW_DGII_CERTIFIED_INBOUND_ACTIVE": env_bool(
+            "ETAXFLOW_DGII_CERTIFIED_INBOUND_ACTIVE", "false"
+        ),
         # Inbound security policy placeholders (CONFIGURED_PLACEHOLDER != ENFORCED).
         "ETAXFLOW_DGII_INBOUND_MAX_BODY_BYTES": env_int(
             "ETAXFLOW_DGII_INBOUND_MAX_BODY_BYTES", "1048576"
@@ -59,6 +63,9 @@ def build_dgii_settings(*, debug: bool) -> dict[str, Any]:
         ),
         "ETAXFLOW_DGII_INBOUND_RATE_LIMIT_POLICY": os.getenv(
             "ETAXFLOW_DGII_INBOUND_RATE_LIMIT_POLICY", "NOT_IMPLEMENTED"
+        ),
+        "ETAXFLOW_DGII_INBOUND_RATE_LIMIT_PER_MIN": env_int(
+            "ETAXFLOW_DGII_INBOUND_RATE_LIMIT_PER_MIN", "60"
         ),
         "ETAXFLOW_DGII_LOG_RAW_XML": env_bool("ETAXFLOW_DGII_LOG_RAW_XML", "false"),
         "ETAXFLOW_DGII_STORE_RAW_XML_DEFAULT": env_bool(
