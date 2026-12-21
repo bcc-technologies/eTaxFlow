@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.files.base import ContentFile
 
-from audit.models import AuditEvent
 from documents.models import Document
+from documents.services import store_generated_invoice_document
 from ecf.dgii.field_catalogs.tipo_ecf_31 import COMPLIANCE_CLAIM
 from ecf.dgii.xml_preview.tipo_ecf_31_preview import (
     invoice_uses_demo_or_unauthorized_encf,
@@ -177,54 +175,24 @@ def generate_tipo31_printed_draft_document(
         invoice,
         allow_demo_encf=allow_demo_encf,
     )
-    sha256_hash = hashlib.sha256(pdf_bytes).hexdigest()
     filename = f"{PRINTED_FILENAME_PREFIX}{invoice.internal_code}.pdf"
-    existing = Document.objects.filter(
-        related_invoice=invoice,
+    return store_generated_invoice_document(
+        invoice=invoice,
+        payload_bytes=pdf_bytes,
+        filename=filename,
+        internal_code_prefix=PRINTED_INTERNAL_CODE_PREFIX,
         document_kind="PDF",
-        source="GENERATED",
-        original_filename=filename,
-        sha256_hash=sha256_hash,
-    ).first()
-    if existing:
-        return existing, False
-
-    version = Document.objects.filter(
-        related_invoice=invoice,
-        document_kind="PDF",
-        source="GENERATED",
-        original_filename=filename,
-    ).count() + 1
-    document = Document(
-        internal_code=f"{PRINTED_INTERNAL_CODE_PREFIX}-{invoice.internal_code}-{version:03d}",
-        document_direction=invoice.invoice_direction,
-        document_kind="PDF",
-        source="GENERATED",
-        original_filename=filename,
-        issuer=invoice.issuer,
-        related_contact=invoice.customer,
-        related_invoice=invoice,
-        status="STORED",
-        created_by=created_by,
         mime_type="application/pdf",
-    )
-    document.file.save(filename, ContentFile(pdf_bytes), save=False)
-    document.save()
-
-    AuditEvent.objects.create(
-        actor=created_by,
-        event_type="tipo31_printed_draft_generated",
-        entity_type="Invoice",
-        entity_id=invoice.pk,
-        message=(
+        audit_event_type="tipo31_printed_draft_generated",
+        audit_message=(
             f"Tipo 31 non-production printed draft generated for invoice "
             f"{invoice.internal_code}"
         ),
-        metadata={
-            "document_id": document.pk,
-            "document_internal_code": document.internal_code,
-            "sha256": document.sha256_hash,
-            "file_size": document.file_size,
+        audit_metadata_builder=lambda doc: {
+            "document_id": doc.pk,
+            "document_internal_code": doc.internal_code,
+            "sha256": doc.sha256_hash,
+            "file_size": doc.file_size,
             "representation_status": NON_PRODUCTION_DRAFT,
             "compliance_status": COMPLIANCE_CLAIM,
             "dgii_approval_claim": False,
@@ -233,5 +201,6 @@ def generate_tipo31_printed_draft_document(
             "dgii_submission_allowed": False,
             "dgii_track_id": None,
         },
+        created_by=created_by,
+        match_original_filename=True,
     )
-    return document, True

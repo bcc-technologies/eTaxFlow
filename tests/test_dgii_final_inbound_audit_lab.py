@@ -8,7 +8,7 @@ from django.test.utils import captured_stdout
 
 from documents.models import Document
 from ecf.dgii.endpoints import get_software_registration_metadata
-from ecf.dgii.final_inbound_audit_lab import (
+from ecf.dgii.labs.final_inbound_audit_lab import (
     FINAL_DECISION_BLOCKED,
     PHASE_039_BLOCKERS,
     REPORT_SCOPE,
@@ -20,7 +20,7 @@ from ecf.dgii.final_inbound_audit_lab import (
     resolve_output_dir,
     write_final_inbound_audit_report,
 )
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
 from ecf.dgii.receiver import get_receiver_contract_metadata
 from ecf.models import ECFDocument, InboundXMLLabAuditEvent, InboundXMLLabRecord
 from ecf.views.dgii_public_endpoints import dgii_recepcion_ecf
@@ -32,7 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 class FinalInboundAuditModuleTests(TestCase):
     def test_module_imports(self):
-        import ecf.dgii.final_inbound_audit_lab as mod
+        import ecf.dgii.labs.final_inbound_audit_lab as mod
 
         self.assertTrue(hasattr(mod, "build_final_inbound_audit_report"))
         self.assertTrue(hasattr(mod, "get_phase_inventory"))
@@ -226,7 +226,7 @@ class FinalInboundAuditPrivateKeySafetyTests(TestCase):
     def test_no_private_key_files_added_by_phase(self):
         forbidden = (".p12", ".pfx", ".key", "privkey", "private.pem", "key.pem")
         for path in (
-            REPO_ROOT / "ecf/dgii/final_inbound_audit_lab.py",
+            REPO_ROOT / "ecf/dgii/labs/final_inbound_audit_lab.py",
             REPO_ROOT / "ecf/management/commands/dgii_final_inbound_audit_lab.py",
             REPO_ROOT / "docs/dgii/audit/FINAL_INBOUND_LAB_AUDIT_REPORT.md",
         ):

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.inbound_security_policy_lab import (
+from ecf.dgii.labs.inbound_security_policy_lab import (
     LAB_MODE,
     SECURITY_POLICY_BLOCKED,
     build_security_policy_report,

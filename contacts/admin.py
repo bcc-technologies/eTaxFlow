@@ -17,6 +17,7 @@ class ContactAdmin(admin.ModelAdmin):
         "created_at",
         "edit_link",
     )
+    list_per_page = 50
     search_fields = ("legal_name", "commercial_name", "rnc_or_id")
     list_filter = ("contact_type", "is_active")
 

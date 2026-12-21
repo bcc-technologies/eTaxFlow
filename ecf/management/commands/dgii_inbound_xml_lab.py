@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.inbound_lab import (
+from ecf.dgii.labs.inbound_lab import (
     DEFAULT_FIXTURE_DIR,
     SYNTHETIC_SAMPLE_MARKER,
     analyze_fixture_directory,

@@ -3,8 +3,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.inbound_lab import DEFAULT_FIXTURE_DIR, SYNTHETIC_SAMPLE_MARKER
-from ecf.dgii.inbound_workflow_lab import (
+from ecf.dgii.labs.inbound_lab import DEFAULT_FIXTURE_DIR, SYNTHETIC_SAMPLE_MARKER
+from ecf.dgii.labs.inbound_workflow_lab import (
     LAB_MODE,
     build_workflow_lab_report,
     route_lab_records,

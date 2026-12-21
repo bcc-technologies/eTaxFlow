@@ -7,30 +7,30 @@ from django.core.management.base import BaseCommand
 from ecf.dgii.endpoint_readiness import build_endpoint_readiness_checks
 from ecf.dgii.endpoints import get_software_registration_metadata
 from ecf.dgii.inventory_status import source_inventory_status
-from ecf.dgii.inbound_lab_readiness import build_inbound_lab_readiness_checks
-from ecf.dgii.inbound_persistence_lab_readiness import build_inbound_persistence_lab_readiness_checks
-from ecf.dgii.inbound_schema_lab_readiness import build_inbound_schema_lab_readiness_checks
-from ecf.dgii.inbound_signature_lab_readiness import build_inbound_signature_lab_readiness_checks
-from ecf.dgii.inbound_workflow_lab_readiness import build_inbound_workflow_lab_readiness_checks
-from ecf.dgii.inbound_audit_retention_lab_readiness import (
+from ecf.dgii.labs.inbound_lab_readiness import build_inbound_lab_readiness_checks
+from ecf.dgii.labs.inbound_persistence_lab_readiness import build_inbound_persistence_lab_readiness_checks
+from ecf.dgii.labs.inbound_schema_lab_readiness import build_inbound_schema_lab_readiness_checks
+from ecf.dgii.labs.inbound_signature_lab_readiness import build_inbound_signature_lab_readiness_checks
+from ecf.dgii.labs.inbound_workflow_lab_readiness import build_inbound_workflow_lab_readiness_checks
+from ecf.dgii.labs.inbound_audit_retention_lab_readiness import (
     build_inbound_audit_retention_lab_readiness_checks,
 )
-from ecf.dgii.inbound_security_policy_lab_readiness import (
+from ecf.dgii.labs.inbound_security_policy_lab_readiness import (
     build_inbound_security_policy_lab_readiness_checks,
 )
-from ecf.dgii.inbound_reporting_lab_readiness import (
+from ecf.dgii.labs.inbound_reporting_lab_readiness import (
     build_inbound_reporting_lab_readiness_checks,
 )
-from ecf.dgii.staging_evidence_lab_readiness import (
+from ecf.dgii.labs.staging_evidence_lab_readiness import (
     build_staging_evidence_lab_readiness_checks,
 )
-from ecf.dgii.certification_package_lab_readiness import (
+from ecf.dgii.labs.certification_package_lab_readiness import (
     build_certification_package_lab_readiness_checks,
 )
-from ecf.dgii.final_go_no_go_lab_readiness import (
+from ecf.dgii.labs.final_go_no_go_lab_readiness import (
     build_final_go_no_go_lab_readiness_checks,
 )
-from ecf.dgii.final_inbound_audit_lab_readiness import (
+from ecf.dgii.labs.final_inbound_audit_lab_readiness import (
     build_final_inbound_audit_lab_readiness_checks,
 )
 from ecf.dgii.receiver import get_receiver_contract_metadata

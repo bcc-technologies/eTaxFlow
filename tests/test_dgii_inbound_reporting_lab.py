@@ -7,8 +7,8 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
-from ecf.dgii.inbound_reporting_lab import (
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_reporting_lab import (
     LAB_MODE,
     REPORT_SCOPE,
     build_csv_summary,
@@ -35,7 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 class ReportingModuleImportTests(TestCase):
     def test_inbound_reporting_lab_module_imports(self):
-        import ecf.dgii.inbound_reporting_lab as mod
+        import ecf.dgii.labs.inbound_reporting_lab as mod
 
         self.assertTrue(hasattr(mod, "collect_lab_report_data"))
         self.assertTrue(hasattr(mod, "build_inbound_lab_summary"))
@@ -164,7 +164,7 @@ class ReportingCommandTests(TestCase):
 
 
 class ReportingBoundaryTests(TestCase):
-    @patch("ecf.dgii.inbound_reporting_lab.collect_lab_report_data")
+    @patch("ecf.dgii.labs.inbound_reporting_lab.collect_lab_report_data")
     def test_command_does_not_create_track_id_or_call_dgii(self, mock_collect):
         mock_collect.return_value = {
             "records": [],
@@ -270,7 +270,7 @@ class ReportingPrivateKeySafetyTests(TestCase):
         # Phase artifacts must not introduce private key material.
         forbidden = (".p12", ".pfx", ".key", "privkey", "private.pem", "key.pem")
         for path in (
-            REPO_ROOT / "ecf/dgii/inbound_reporting_lab.py",
+            REPO_ROOT / "ecf/dgii/labs/inbound_reporting_lab.py",
             REPO_ROOT / "ecf/management/commands/dgii_inbound_reporting_lab.py",
             REPO_ROOT / "docs/dgii/lab/NON_PRODUCTION_INBOUND_REPORTING_EXPORT_LAB.md",
         ):

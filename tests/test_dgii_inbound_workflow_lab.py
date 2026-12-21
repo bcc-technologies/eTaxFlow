@@ -7,9 +7,9 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
-from ecf.dgii.inbound_persistence_lab import persist_lab_record
-from ecf.dgii.inbound_workflow_lab import (
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_persistence_lab import persist_lab_record
+from ecf.dgii.labs.inbound_workflow_lab import (
     LAB_MODE,
     LAB_ROUTE_ACECF_REVIEW,
     LAB_ROUTE_ARECF_REVIEW,
@@ -263,7 +263,7 @@ class Phase032PublicRouteBoundaryTests(TestCase):
         response = dgii_recepcion_ecf(RequestFactory().get("/fe/recepcion/api/ecf"))
         self.assertEqual(response.status_code, 503)
 
-    @patch("ecf.dgii.inbound_workflow_lab.route_lab_record")
+    @patch("ecf.dgii.labs.inbound_workflow_lab.route_lab_record")
     @patch("ecf.dgii.receiver.classify_inbound_xml")
     def test_public_post_does_not_route_or_parse(self, mock_classify, mock_route):
         before = InboundXMLLabWorkflowEvent.objects.count()

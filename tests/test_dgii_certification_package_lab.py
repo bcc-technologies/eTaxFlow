@@ -7,7 +7,7 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii.certification_package_lab import (
+from ecf.dgii.labs.certification_package_lab import (
     PACKAGE_BLOCKED,
     PACKAGE_SCOPE,
     build_certification_package_draft,
@@ -18,7 +18,7 @@ from ecf.dgii.certification_package_lab import (
     write_certification_package,
 )
 from ecf.dgii.endpoints import get_software_registration_metadata
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
 from ecf.dgii.receiver import get_receiver_contract_metadata
 from ecf.models import ECFDocument, InboundXMLLabAuditEvent, InboundXMLLabRecord
 from ecf.views.dgii_public_endpoints import dgii_recepcion_ecf
@@ -30,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 class CertificationPackageModuleTests(TestCase):
     def test_module_imports_and_defaults(self):
-        import ecf.dgii.certification_package_lab as mod
+        import ecf.dgii.labs.certification_package_lab as mod
 
         self.assertTrue(hasattr(mod, "get_software_package_defaults"))
         self.assertTrue(hasattr(mod, "build_endpoint_url_draft"))
@@ -255,7 +255,7 @@ class CertificationPackagePrivateKeySafetyTests(TestCase):
     def test_no_private_key_files_added_by_phase(self):
         forbidden = (".p12", ".pfx", ".key", "privkey", "private.pem", "key.pem")
         for path in (
-            REPO_ROOT / "ecf/dgii/certification_package_lab.py",
+            REPO_ROOT / "ecf/dgii/labs/certification_package_lab.py",
             REPO_ROOT / "ecf/management/commands/dgii_certification_package_lab.py",
             REPO_ROOT
             / "docs/dgii/certification/CERTIFICATION_PORTAL_SUBMISSION_PACKAGE_DRAFT.md",

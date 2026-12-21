@@ -7,9 +7,9 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii import inbound_schema_lab as schema_lab_module
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
-from ecf.dgii.inbound_schema_lab import (
+from ecf.dgii.labs import inbound_schema_lab as schema_lab_module
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_schema_lab import (
     DEFAULT_XSD_BY_DOCUMENT_TYPE,
     SCHEMA_VALIDATION_SCOPE,
     analyze_inbound_xml_with_local_xsd,
@@ -219,7 +219,7 @@ class Phase029PublicRouteBoundaryTests(TestCase):
         response = dgii_recepcion_ecf(self.factory.get("/fe/recepcion/api/ecf"))
         self.assertEqual(response.status_code, 503)
 
-    @patch("ecf.dgii.inbound_schema_lab.analyze_inbound_xml_with_local_xsd")
+    @patch("ecf.dgii.labs.inbound_schema_lab.analyze_inbound_xml_with_local_xsd")
     @patch("ecf.dgii.receiver.classify_inbound_xml")
     def test_public_disabled_post_does_not_parse_or_validate(self, mock_classify, mock_schema):
         before_ecf = ECFDocument.objects.count()

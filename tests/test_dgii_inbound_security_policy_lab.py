@@ -7,9 +7,9 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
-from ecf.dgii.inbound_persistence_lab import persist_lab_record
-from ecf.dgii.inbound_security_policy_lab import (
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_persistence_lab import persist_lab_record
+from ecf.dgii.labs.inbound_security_policy_lab import (
     CONTROL_NOT_IMPLEMENTED,
     CONTROL_PASS,
     LAB_MODE,
@@ -226,7 +226,7 @@ class Phase034PublicRouteBoundaryTests(TestCase):
         response = dgii_recepcion_ecf(RequestFactory().get("/fe/recepcion/api/ecf"))
         self.assertEqual(response.status_code, 503)
 
-    @patch("ecf.dgii.inbound_security_policy_lab.evaluate_security_policy")
+    @patch("ecf.dgii.labs.inbound_security_policy_lab.evaluate_security_policy")
     @patch("ecf.dgii.receiver.classify_inbound_xml")
     def test_public_post_does_not_parse_or_write(self, mock_classify, mock_eval):
         before_audit = InboundXMLLabAuditEvent.objects.count()

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.inbound_audit_retention_lab import (
+from ecf.dgii.labs.inbound_audit_retention_lab import (
     DEFAULT_RETENTION_DAYS,
     LAB_MODE,
     audit_lab_records,

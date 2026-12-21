@@ -7,15 +7,15 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
-from ecf.dgii.inbound_persistence_lab import (
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_persistence_lab import (
     LAB_MODE,
     build_lab_record_payload,
     persist_lab_record,
     persist_path,
 )
-from ecf.dgii.inbound_schema_lab import analyze_inbound_xml_with_local_xsd, build_schema_lab_report
-from ecf.dgii.inbound_signature_lab import (
+from ecf.dgii.labs.inbound_schema_lab import analyze_inbound_xml_with_local_xsd, build_schema_lab_report
+from ecf.dgii.labs.inbound_signature_lab import (
     analyze_inbound_xml_with_signature_lab,
     build_signature_lab_report,
 )
@@ -215,7 +215,7 @@ class Phase031PublicRouteBoundaryTests(TestCase):
         response = dgii_recepcion_ecf(RequestFactory().get("/fe/recepcion/api/ecf"))
         self.assertEqual(response.status_code, 503)
 
-    @patch("ecf.dgii.inbound_persistence_lab.persist_lab_record")
+    @patch("ecf.dgii.labs.inbound_persistence_lab.persist_lab_record")
     @patch("ecf.dgii.receiver.classify_inbound_xml")
     def test_public_post_does_not_persist_or_parse(self, mock_classify, mock_persist):
         before = InboundXMLLabRecord.objects.count()

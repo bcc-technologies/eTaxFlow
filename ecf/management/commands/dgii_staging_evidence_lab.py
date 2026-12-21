@@ -2,7 +2,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.staging_evidence_lab import (
+from ecf.dgii.labs.staging_evidence_lab import (
     EVIDENCE_SCOPE,
     LAB_MODE,
     STAGING_EVIDENCE_BLOCKED,

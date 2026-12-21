@@ -2,7 +2,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.certification_package_lab import (
+from ecf.dgii.labs.certification_package_lab import (
     PACKAGE_BLOCKED,
     PACKAGE_SCOPE,
     build_certification_package_draft,

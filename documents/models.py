@@ -1,8 +1,8 @@
 import hashlib
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 
-from audit.models import AuditEvent
+from audit.services import record_audit_event
 
 
 class Document(models.Model):
@@ -61,47 +61,85 @@ class Document(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["sha256_hash"], name="doc_sha256_idx"),
+            models.Index(
+                fields=["related_invoice", "document_kind", "source", "sha256_hash"],
+                name="doc_inv_kind_src_sha_idx",
+            ),
+            models.Index(fields=["status", "created_at"], name="doc_status_created_idx"),
+        ]
+
+    def _compute_file_metadata(self, file_obj) -> None:
+        self.file_size = file_obj.size
+        hasher = hashlib.sha256()
+        file_obj.open("rb")
+        try:
+            if hasattr(file_obj, "chunks"):
+                for chunk in file_obj.chunks():
+                    hasher.update(chunk)
+            else:
+                while chunk := file_obj.read(65536):
+                    hasher.update(chunk)
+            file_obj.seek(0)
+        finally:
+            if getattr(file_obj, "_committed", True):
+                file_obj.close()
+        self.sha256_hash = hasher.hexdigest()
+        if not self.mime_type:
+            self.mime_type = getattr(file_obj, "content_type", None) or "application/octet-stream"
+
     def save(self, *args, **kwargs):
         is_new = self.pk is None
-        previous_invoice = None
+        previous_invoice_id = None
+        previous_file_name = None
         if not is_new:
-            previous = Document.objects.filter(pk=self.pk).first()
-            previous_invoice = previous.related_invoice if previous else None
+            previous = (
+                Document.objects.only("related_invoice_id", "file")
+                .filter(pk=self.pk)
+                .first()
+            )
+            if previous is not None:
+                previous_invoice_id = previous.related_invoice_id
+                previous_file_name = previous.file.name
 
         file_obj = self.file
         if file_obj:
-            self.file_size = file_obj.size
-            file_obj.open("rb")
-            content = file_obj.read()
-            file_obj.seek(0)
-            self.sha256_hash = hashlib.sha256(content).hexdigest()
-            if not self.mime_type:
-                self.mime_type = getattr(file_obj, "content_type", None) or "application/octet-stream"
-
-        super().save(*args, **kwargs)
-
-        if is_new:
-            AuditEvent.objects.create(
-                actor=self.created_by,
-                event_type="document_uploaded",
-                entity_type="Document",
-                entity_id=self.pk,
-                message="Document uploaded and stored",
-                metadata={"filename": self.original_filename, "sha256": self.sha256_hash},
+            file_changed = (
+                is_new
+                or not self.sha256_hash
+                or not getattr(file_obj, "_committed", True)
+                or file_obj.name != previous_file_name
             )
+            if file_changed:
+                self._compute_file_metadata(file_obj)
 
-        if self.related_invoice and self.related_invoice != previous_invoice:
-            AuditEvent.objects.create(
-                actor=self.created_by,
-                event_type="document_linked_to_invoice",
-                entity_type="Document",
-                entity_id=self.pk,
-                message=f"Document linked to invoice {self.related_invoice.internal_code}",
-                metadata={
-                    "related_invoice": self.related_invoice.internal_code,
-                    "invoice_id": self.related_invoice.pk,
-                },
-            )
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+
+            if is_new:
+                record_audit_event(
+                    actor=self.created_by,
+                    event_type="document_uploaded",
+                    entity_type="Document",
+                    entity_id=self.pk,
+                    message="Document uploaded and stored",
+                    metadata={"filename": self.original_filename, "sha256": self.sha256_hash},
+                )
+
+            if self.related_invoice_id and self.related_invoice_id != previous_invoice_id:
+                record_audit_event(
+                    actor=self.created_by,
+                    event_type="document_linked_to_invoice",
+                    entity_type="Document",
+                    entity_id=self.pk,
+                    message=f"Document linked to invoice {self.related_invoice.internal_code}",
+                    metadata={
+                        "related_invoice": self.related_invoice.internal_code,
+                        "invoice_id": self.related_invoice.pk,
+                    },
+                )
 
     def __str__(self):
         return self.internal_code

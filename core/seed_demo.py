@@ -5,6 +5,10 @@ from __future__ import annotations
 from django.db.models import Count
 
 from contacts.models import Contact
+from contacts.natural_keys import (
+    DEMO_CONTACT_NATURAL_KEYS,
+    is_demo_contact_natural_key,
+)
 from fiscal.models import FiscalDocumentType, TaxRate, UnitOfMeasure
 from invoicing.models import Invoice, ProductService
 from organizations.models import Organization
@@ -29,11 +33,6 @@ DEMO_ISSUER_RNC = DEMO_XSD_FACET_ISSUER_RNC
 # Re-export for seed migration of prior facet-invalid issuer RNC.
 LEGACY_DEMO_ISSUER_RNCS = LEGACY_DEMO_ISSUER_RNCS
 DEMO_ISSUER_LEGAL_NAME = DEMO_ISSUER_LEGAL_NAME
-
-DEMO_CONTACT_NATURAL_KEYS = (
-    ("CLIENT", DEMO_CLIENT_RNC),
-    ("SUPPLIER", DEMO_SUPPLIER_RNC),
-)
 
 DEMO_CLIENT_DEFAULTS = {
     "legal_name": "Demo Client S.R.L.",
@@ -76,10 +75,6 @@ DEMO_CATALOG_CODES = {
     "UnitOfMeasure": {"SERVICE", "UNIT", "HOUR"},
     "ProductService": {"SOFTWARE_DEV_SERVICE", "TECH_CONSULTING_SERVICE"},
 }
-
-
-def is_demo_contact_natural_key(contact_type: str, rnc_or_id: str) -> bool:
-    return (contact_type, rnc_or_id) in DEMO_CONTACT_NATURAL_KEYS
 
 
 def is_clearly_demo_contact(contact: Contact) -> bool:
