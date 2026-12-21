@@ -7,13 +7,16 @@ Demo / unauthorized ranges require allow_demo=True.
 from __future__ import annotations
 
 from datetime import date
+from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from audit.models import AuditEvent
+from audit.services import record_audit_event
 from fiscal.models import ENCFSequenceRange
-from invoicing.models import Invoice
+
+if TYPE_CHECKING:
+    from invoicing.models import Invoice
 
 
 class ENCFAllocationError(ValidationError):
@@ -177,8 +180,8 @@ def allocate_next_encf(
     ECFDocument, XML, signatures, or DGII calls.
     """
     _require_invoice_ready(invoice)
-    # Re-fetch invoice under transaction for consistency.
-    invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+    # Re-fetch invoice under transaction for consistency (avoids runtime import cycle).
+    invoice = invoice.__class__.objects.select_for_update().get(pk=invoice.pk)
     _require_invoice_ready(invoice)
 
     seq_range = _select_range(
@@ -200,7 +203,7 @@ def allocate_next_encf(
     seq_range.next_number = allocated_number + 1
     seq_range.save(update_fields=["next_number", "updated_at"])
 
-    AuditEvent.objects.create(
+    record_audit_event(
         actor=actor,
         event_type="encf_allocated",
         entity_type="Invoice",

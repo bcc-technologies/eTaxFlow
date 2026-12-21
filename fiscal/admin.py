@@ -84,6 +84,8 @@ class ENCFSequenceRangeAdmin(admin.ModelAdmin):
         "is_authorized_by_dgii",
         "is_active",
     )
+    list_select_related = ("issuer", "fiscal_document_type")
+    list_per_page = 50
     list_filter = (
         "issuer",
         "fiscal_document_type",

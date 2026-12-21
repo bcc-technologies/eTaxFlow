@@ -31,6 +31,12 @@ class Contact(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["contact_type", "rnc_or_id"], name="contact_type_rnc_idx"),
+            models.Index(fields=["rnc_or_id"], name="contact_rnc_idx"),
+        ]
+
     def __str__(self):
         return self.commercial_name or self.legal_name
 

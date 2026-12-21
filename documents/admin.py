@@ -20,6 +20,8 @@ class DocumentAdmin(admin.ModelAdmin):
         "created_at",
         "download_link",
     )
+    list_select_related = ("related_contact", "issuer", "related_invoice", "created_by")
+    list_per_page = 50
     search_fields = (
         "internal_code",
         "original_filename",
