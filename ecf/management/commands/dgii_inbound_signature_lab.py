@@ -4,8 +4,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.inbound_lab import DEFAULT_FIXTURE_DIR, SYNTHETIC_SAMPLE_MARKER
-from ecf.dgii.inbound_signature_lab import (
+from ecf.dgii.labs.inbound_lab import DEFAULT_FIXTURE_DIR, SYNTHETIC_SAMPLE_MARKER
+from ecf.dgii.labs.inbound_signature_lab import (
     VERIFICATION_SCOPE,
     analyze_path_with_signature_lab,
     build_signature_lab_report,

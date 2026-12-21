@@ -2,7 +2,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.final_inbound_audit_lab import (
+from ecf.dgii.labs.final_inbound_audit_lab import (
     FINAL_DECISION_BLOCKED,
     REPORT_SCOPE,
     build_final_inbound_audit_report,

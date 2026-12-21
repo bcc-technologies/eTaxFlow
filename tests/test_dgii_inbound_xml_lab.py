@@ -7,7 +7,7 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import captured_stdout
 
 from documents.models import Document
-from ecf.dgii.inbound_lab import (
+from ecf.dgii.labs.inbound_lab import (
     DEFAULT_FIXTURE_DIR,
     analyze_fixture_directory,
     analyze_fixture_file,
@@ -202,7 +202,7 @@ class Phase028PublicRouteBoundaryTests(TestCase):
             self.assertEqual(response.status_code, 503)
 
     @patch("ecf.dgii.receiver.classify_inbound_xml")
-    @patch("ecf.dgii.inbound_lab.analyze_inbound_xml")
+    @patch("ecf.dgii.labs.inbound_lab.analyze_inbound_xml")
     def test_public_disabled_post_does_not_parse_or_lab(self, mock_lab, mock_classify):
         before_ecf = ECFDocument.objects.count()
         xml_body = b'<?xml version="1.0"?><ECF/>'

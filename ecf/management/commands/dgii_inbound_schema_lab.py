@@ -4,8 +4,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.inbound_lab import DEFAULT_FIXTURE_DIR, SYNTHETIC_SAMPLE_MARKER
-from ecf.dgii.inbound_schema_lab import (
+from ecf.dgii.labs.inbound_lab import DEFAULT_FIXTURE_DIR, SYNTHETIC_SAMPLE_MARKER
+from ecf.dgii.labs.inbound_schema_lab import (
     SCHEMA_VALIDATION_SCOPE,
     analyze_path_with_local_xsd,
     build_schema_lab_report,

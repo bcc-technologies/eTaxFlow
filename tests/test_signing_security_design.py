@@ -43,7 +43,9 @@ class SigningSecurityDesignTests(SimpleTestCase):
     def test_committed_docs_and_defaults_contain_no_secret_material_markers(self):
         repo_root = Path(__file__).resolve().parents[1]
         paths = [repo_root / "README.md", repo_root / "etaxflow" / "settings.py"]
+        paths.extend((repo_root / "etaxflow" / "config").glob("*.py"))
         paths.extend(repo_root.glob("CHECKPOINT_*.md"))
+        paths.extend((repo_root / "docs" / "checkpoints").glob("CHECKPOINT_*.md"))
         secret_markers = (
             "-----BEGIN PRIVATE KEY-----",
             "-----BEGIN RSA PRIVATE KEY-----",

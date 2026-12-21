@@ -9,7 +9,7 @@ from django.test.utils import captured_stdout
 from django.utils import timezone
 
 from documents.models import Document
-from ecf.dgii.inbound_audit_retention_lab import (
+from ecf.dgii.labs.inbound_audit_retention_lab import (
     LAB_MODE,
     LAB_AUDIT_MANUAL_REVIEW_REQUIRED,
     LAB_AUDIT_PURGE_CANDIDATE_IDENTIFIED,
@@ -25,8 +25,8 @@ from ecf.dgii.inbound_audit_retention_lab import (
     resolve_export_path,
     write_export_manifest,
 )
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
-from ecf.dgii.inbound_persistence_lab import persist_lab_record
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_persistence_lab import persist_lab_record
 from ecf.dgii.receiver import get_receiver_contract_metadata
 from ecf.models import (
     ECFDocument,
@@ -346,7 +346,7 @@ class Phase033PublicRouteBoundaryTests(TestCase):
         response = dgii_recepcion_ecf(RequestFactory().get("/fe/recepcion/api/ecf"))
         self.assertEqual(response.status_code, 503)
 
-    @patch("ecf.dgii.inbound_audit_retention_lab.audit_lab_record")
+    @patch("ecf.dgii.labs.inbound_audit_retention_lab.audit_lab_record")
     @patch("ecf.dgii.receiver.classify_inbound_xml")
     def test_public_post_does_not_audit_or_parse(self, mock_classify, mock_audit):
         before = InboundXMLLabAuditEvent.objects.count()

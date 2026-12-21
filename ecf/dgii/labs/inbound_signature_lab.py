@@ -9,7 +9,7 @@ from typing import Any
 
 from lxml import etree
 
-from ecf.dgii.inbound_lab import DEFAULT_FIXTURE_DIR, InboundLabResult, analyze_inbound_xml
+from ecf.dgii.labs.inbound_lab import DEFAULT_FIXTURE_DIR, InboundLabResult, analyze_inbound_xml
 from ecf.dgii.receiver import ReceiverStatus
 
 XMLDSIG_NS = "http://www.w3.org/2000/09/xmldsig#"

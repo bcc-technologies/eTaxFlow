@@ -129,7 +129,7 @@ def collect_final_review_inputs() -> dict[str, Any]:
         }
 
     def _security():
-        from ecf.dgii.inbound_security_policy_lab import build_security_policy_report
+        from ecf.dgii.labs.inbound_security_policy_lab import build_security_policy_report
 
         report = build_security_policy_report()
         return {
@@ -140,7 +140,7 @@ def collect_final_review_inputs() -> dict[str, Any]:
         }
 
     def _staging():
-        from ecf.dgii.staging_evidence_lab import (
+        from ecf.dgii.labs.staging_evidence_lab import (
             build_evidence_template,
             summarize_evidence,
             validate_evidence_payload,
@@ -149,7 +149,7 @@ def collect_final_review_inputs() -> dict[str, Any]:
         return summarize_evidence(validate_evidence_payload(build_evidence_template()))
 
     def _cert_package():
-        from ecf.dgii.certification_package_lab import build_certification_package_draft
+        from ecf.dgii.labs.certification_package_lab import build_certification_package_draft
 
         draft = build_certification_package_draft()
         return {
@@ -162,7 +162,7 @@ def collect_final_review_inputs() -> dict[str, Any]:
         }
 
     def _reporting():
-        from ecf.dgii.inbound_reporting_lab import build_inbound_lab_summary
+        from ecf.dgii.labs.inbound_reporting_lab import build_inbound_lab_summary
 
         summary = build_inbound_lab_summary()
         return {

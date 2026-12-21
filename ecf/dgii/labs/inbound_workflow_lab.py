@@ -7,7 +7,7 @@ from typing import Any
 
 from django.db.models import QuerySet
 
-from ecf.dgii.inbound_persistence_lab import (
+from ecf.dgii.labs.inbound_persistence_lab import (
     DEFAULT_FIXTURE_DIR,
     analyze_path_payloads,
     build_lab_record_payload,

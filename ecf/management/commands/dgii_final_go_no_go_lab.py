@@ -2,7 +2,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ecf.dgii.final_go_no_go_lab import (
+from ecf.dgii.labs.final_go_no_go_lab import (
     FINAL_DECISION_BLOCKED,
     REVIEW_SCOPE,
     evaluate_final_go_no_go,

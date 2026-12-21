@@ -100,7 +100,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Non-production inbound XML lab",
         "status": "LAB_ONLY",
         "expected_artifacts": [
-            "ecf/dgii/inbound_lab.py",
+            "ecf/dgii/labs/inbound_lab.py",
             "dgii_inbound_xml_lab",
         ],
         "boundary": "Synthetic fixtures only; not certification evidence.",
@@ -110,7 +110,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Local inbound schema validation lab",
         "status": "LOCAL_OFFLINE_ONLY",
         "expected_artifacts": [
-            "ecf/dgii/inbound_schema_lab.py",
+            "ecf/dgii/labs/inbound_schema_lab.py",
             "dgii_inbound_schema_lab",
         ],
         "boundary": "Local XSD only; not DGII acceptance.",
@@ -120,7 +120,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Local inbound signature inspection lab",
         "status": "LOCAL_OFFLINE_TEST_ONLY",
         "expected_artifacts": [
-            "ecf/dgii/inbound_signature_lab.py",
+            "ecf/dgii/labs/inbound_signature_lab.py",
             "dgii_inbound_signature_lab",
         ],
         "boundary": "Presence not validity; crypto verify NOT_IMPLEMENTED.",
@@ -160,7 +160,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Inbound security controls policy review lab",
         "status": "SECURITY_POLICY_BLOCKED",
         "expected_artifacts": [
-            "ecf/dgii/inbound_security_policy_lab.py",
+            "ecf/dgii/labs/inbound_security_policy_lab.py",
             "dgii_inbound_security_policy_lab",
         ],
         "boundary": "Placeholders not enforced controls.",
@@ -170,7 +170,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Inbound reporting export lab",
         "status": "METADATA_ONLY",
         "expected_artifacts": [
-            "ecf/dgii/inbound_reporting_lab.py",
+            "ecf/dgii/labs/inbound_reporting_lab.py",
             "runtime/dgii_lab_reports/",
         ],
         "boundary": "No raw XML export by default.",
@@ -180,7 +180,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Staging deployment evidence collector lab",
         "status": "STAGING_EVIDENCE_BLOCKED",
         "expected_artifacts": [
-            "ecf/dgii/staging_evidence_lab.py",
+            "ecf/dgii/labs/staging_evidence_lab.py",
             "runtime/dgii_staging_evidence/",
         ],
         "boundary": "Offline/manual evidence; no network checks.",
@@ -190,7 +190,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Certification portal package draft lab",
         "status": "PACKAGE_BLOCKED",
         "expected_artifacts": [
-            "ecf/dgii/certification_package_lab.py",
+            "ecf/dgii/labs/certification_package_lab.py",
             "runtime/dgii_certification_package_drafts/",
         ],
         "boundary": "DRAFT_ONLY; no portal submission.",
@@ -200,7 +200,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Final pre-cert go/no-go review lab",
         "status": "FINAL_DECISION_BLOCKED",
         "expected_artifacts": [
-            "ecf/dgii/final_go_no_go_lab.py",
+            "ecf/dgii/labs/final_go_no_go_lab.py",
             "runtime/dgii_final_reviews/",
         ],
         "boundary": "FINAL_REVIEW_LAB_ONLY; no endpoint activation.",
@@ -210,7 +210,7 @@ _PHASE_INVENTORY: tuple[dict[str, Any], ...] = (
         "title": "Final inbound lab audit report",
         "status": "FINAL_AUDIT_LAB_ONLY",
         "expected_artifacts": [
-            "ecf/dgii/final_inbound_audit_lab.py",
+            "ecf/dgii/labs/final_inbound_audit_lab.py",
             "runtime/dgii_final_audit_reports/",
         ],
         "boundary": "Consolidated audit; not certification evidence.",
@@ -277,7 +277,7 @@ def collect_final_inbound_audit_inputs() -> dict[str, Any]:
             components[name] = {"error": f"{name}_unavailable:{exc}"}
 
     def _final_go_no_go():
-        from ecf.dgii.final_go_no_go_lab import evaluate_final_go_no_go
+        from ecf.dgii.labs.final_go_no_go_lab import evaluate_final_go_no_go
 
         r = evaluate_final_go_no_go()
         return {
@@ -288,7 +288,7 @@ def collect_final_inbound_audit_inputs() -> dict[str, Any]:
         }
 
     def _cert_package():
-        from ecf.dgii.certification_package_lab import build_certification_package_draft
+        from ecf.dgii.labs.certification_package_lab import build_certification_package_draft
 
         d = build_certification_package_draft()
         return {
@@ -298,7 +298,7 @@ def collect_final_inbound_audit_inputs() -> dict[str, Any]:
         }
 
     def _staging():
-        from ecf.dgii.staging_evidence_lab import (
+        from ecf.dgii.labs.staging_evidence_lab import (
             build_evidence_template,
             summarize_evidence,
             validate_evidence_payload,
@@ -307,7 +307,7 @@ def collect_final_inbound_audit_inputs() -> dict[str, Any]:
         return summarize_evidence(validate_evidence_payload(build_evidence_template()))
 
     def _reporting():
-        from ecf.dgii.inbound_reporting_lab import build_inbound_lab_summary
+        from ecf.dgii.labs.inbound_reporting_lab import build_inbound_lab_summary
 
         s = build_inbound_lab_summary()
         return {
@@ -317,7 +317,7 @@ def collect_final_inbound_audit_inputs() -> dict[str, Any]:
         }
 
     def _security():
-        from ecf.dgii.inbound_security_policy_lab import build_security_policy_report
+        from ecf.dgii.labs.inbound_security_policy_lab import build_security_policy_report
 
         r = build_security_policy_report()
         return {

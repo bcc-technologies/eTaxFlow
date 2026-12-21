@@ -88,7 +88,7 @@ def collect_lab_report_data() -> dict[str, Any]:
 
     security_summary: dict[str, Any] = {}
     try:
-        from ecf.dgii.inbound_security_policy_lab import build_security_policy_report
+        from ecf.dgii.labs.inbound_security_policy_lab import build_security_policy_report
 
         security_report = build_security_policy_report()
         security_summary = {

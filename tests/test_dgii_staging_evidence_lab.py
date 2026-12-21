@@ -8,9 +8,9 @@ from django.test.utils import captured_stdout
 
 from documents.models import Document
 from ecf.dgii.endpoints import get_software_registration_metadata
-from ecf.dgii.inbound_lab import analyze_inbound_xml, build_lab_report
+from ecf.dgii.labs.inbound_lab import analyze_inbound_xml, build_lab_report
 from ecf.dgii.receiver import get_receiver_contract_metadata
-from ecf.dgii.staging_evidence_lab import (
+from ecf.dgii.labs.staging_evidence_lab import (
     EVIDENCE_MISSING,
     LAB_MODE,
     STAGING_EVIDENCE_BLOCKED,
@@ -36,7 +36,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 class StagingEvidenceModuleTests(TestCase):
     def test_module_imports_and_catalog(self):
-        import ecf.dgii.staging_evidence_lab as mod
+        import ecf.dgii.labs.staging_evidence_lab as mod
 
         self.assertTrue(hasattr(mod, "get_required_evidence_catalog"))
         self.assertTrue(hasattr(mod, "build_evidence_template"))
@@ -259,7 +259,7 @@ class StagingEvidencePrivateKeySafetyTests(TestCase):
     def test_no_private_key_files_added_by_phase(self):
         forbidden = (".p12", ".pfx", ".key", "privkey", "private.pem", "key.pem")
         for path in (
-            REPO_ROOT / "ecf/dgii/staging_evidence_lab.py",
+            REPO_ROOT / "ecf/dgii/labs/staging_evidence_lab.py",
             REPO_ROOT / "ecf/management/commands/dgii_staging_evidence_lab.py",
             REPO_ROOT
             / "docs/deployment/DGII_STAGING_DEPLOYMENT_EVIDENCE_COLLECTOR_LAB.md",

@@ -158,7 +158,7 @@ def collect_package_supporting_summaries() -> dict[str, Any]:
         }
 
     try:
-        from ecf.dgii.staging_evidence_lab import (
+        from ecf.dgii.labs.staging_evidence_lab import (
             build_evidence_template,
             summarize_evidence,
             validate_evidence_payload,
@@ -170,7 +170,7 @@ def collect_package_supporting_summaries() -> dict[str, Any]:
         summaries["staging_evidence"] = {"error": f"staging_evidence_unavailable:{exc}"}
 
     try:
-        from ecf.dgii.inbound_security_policy_lab import build_security_policy_report
+        from ecf.dgii.labs.inbound_security_policy_lab import build_security_policy_report
 
         security = build_security_policy_report()
         summaries["security_policy"] = {
@@ -184,7 +184,7 @@ def collect_package_supporting_summaries() -> dict[str, Any]:
         summaries["security_policy"] = {"error": f"security_policy_unavailable:{exc}"}
 
     try:
-        from ecf.dgii.inbound_reporting_lab import build_inbound_lab_summary
+        from ecf.dgii.labs.inbound_reporting_lab import build_inbound_lab_summary
 
         reporting = build_inbound_lab_summary()
         summaries["inbound_reporting"] = {

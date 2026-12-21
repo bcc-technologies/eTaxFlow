@@ -8,7 +8,7 @@ from typing import Any
 
 from lxml import etree
 
-from ecf.dgii.inbound_lab import (
+from ecf.dgii.labs.inbound_lab import (
     DEFAULT_FIXTURE_DIR,
     InboundLabResult,
     analyze_inbound_xml,

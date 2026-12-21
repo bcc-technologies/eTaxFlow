@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ecf.dgii.inbound_lab import DEFAULT_FIXTURE_DIR, analyze_inbound_xml, compute_sha256
-from ecf.dgii.inbound_schema_lab import analyze_inbound_xml_with_local_xsd
-from ecf.dgii.inbound_signature_lab import analyze_inbound_xml_with_signature_lab
+from ecf.dgii.labs.inbound_lab import DEFAULT_FIXTURE_DIR, analyze_inbound_xml, compute_sha256
+from ecf.dgii.labs.inbound_schema_lab import analyze_inbound_xml_with_local_xsd
+from ecf.dgii.labs.inbound_signature_lab import analyze_inbound_xml_with_signature_lab
 from ecf.models import InboundXMLLabRecord
 
 LAB_MODE = "NON_PRODUCTION_LAB_ONLY"

@@ -9,6 +9,16 @@ from __future__ import annotations
 
 from contacts.models import Contact
 
+DEMO_CONTACT_NATURAL_KEYS = (
+    ("CLIENT", "123456789"),
+    ("SUPPLIER", "987654321"),
+)
+
+
+def is_demo_contact_natural_key(contact_type: str, rnc_or_id: str) -> bool:
+    """Return True when (contact_type, rnc_or_id) matches a known demo seed key."""
+    return (contact_type, rnc_or_id) in DEMO_CONTACT_NATURAL_KEYS
+
 
 def find_contacts_by_natural_key(contact_type: str, rnc_or_id: str, *, active_only: bool = False):
     """Return contacts matching the natural key, oldest first."""
