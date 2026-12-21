@@ -49,6 +49,11 @@ Este invariante (grafo acíclico en runtime) se verifica automáticamente en cad
 | `ecf/admin_actions.py` | Acciones e-CF / e-NCF para `InvoiceAdmin` | Desacopla `invoicing/admin.py` de `ecf` y `fiscal.services` mediante `InvoiceAdmin.register_extension_actions(...)`. |
 | `ecf/lab_admin.py` | Admins de solo lectura para tablas `InboundXMLLab*` | Oculto automáticamente en staging/producción (`ETAXFLOW_ENABLE_LAB_ADMIN=false` cuando `DEBUG=false`). |
 | `ecf/dgii/labs/` | 24 módulos de laboratorios offline de pre-certificación | Aislados fuera del núcleo `ecf/dgii/` con frontera unidireccional (`labs → core`, nunca `core → labs`). |
+| `ecf/signing/` | Motor XMLDSig RSA-SHA256 (`PKCS12FileSignerBackend`, `PEMFileSignerBackend`, `EphemeralTestSignerBackend`, `DisabledSignerBackend`) | Firma y verificación criptográfica en proceso (`lxml` + `cryptography`), fail-closed por defecto (`SIGNING_ENABLED=false`). |
+| `ecf/dgii/services/http_transport.py` | Cliente HTTP DGII (`HttpDGIITransport`) | Flujo Semilla → firma XMLDSig → Token cacheado en Django cache → Recepción / Consulta `TrackId` / ACECF; fail-closed (`DGII_LIVE_TRANSPORT_ENABLED=false`). |
+| `ecf/dgii/xml_messages/` | Builders XML `ARECF` y `ACECF` | Generación determinista v1.0 lista para firma XMLDSig. |
+| `ecf/dgii/security.py` | Controles inbound `/fe/*` | Rate limiting por IP (`429`), allowlist Content-Type (`415`), límite de body (`413`) y verificación XMLDSig (`422`) cuando `ETAXFLOW_ENABLE_PUBLIC_DGII_ENDPOINTS=true`. |
+| `ecf/services/submission_queue.py` | Cola asíncrona y contingencia sobre PostgreSQL (`DGIISubmissionJob`) | `select_for_update(skip_locked=True)`, reintentos con backoff exponencial, `CONTINGENCY_HOLD`, auto-encolado de `POLL_STATUS` y CLI `process_dgii_queue`. |
 | `etaxflow/config/` | Builders de `env`, `database`, `storage` y `dgii` | Mantiene `etaxflow/settings.py` compacto (~120 LOC) y fácil de auditar/testear. |
 
 ## Siguiente paso de modularización (cuando se apruebe fase DGII live)
