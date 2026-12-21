@@ -9,6 +9,8 @@ from xml.etree import ElementTree as ET
 from ecf.dgii.xsd.tipo_ecf_31_structure import DEFAULT_XSD_PATH
 
 XS = "{http://www.w3.org/2001/XMLSchema}"
+_FALLBACK_RNC_PATTERN = r"([0-9]{9}|[0-9]{11})"
+_FALLBACK_ENCF_PATTERN = r"^[A-Za-z0-9]{13}$"
 
 
 def _local(tag: str) -> str:
@@ -115,8 +117,13 @@ def rnc_matches_xsd_facet(value: str | None, facets: dict[str, Any] | None = Non
 
     if value is None:
         return False
-    data = facets or extract_tipo31_xsd_facets()
-    pattern = data["RNC"]["pattern"]
+    if facets is not None:
+        pattern = facets["RNC"]["pattern"]
+    else:
+        try:
+            pattern = extract_tipo31_xsd_facets()["RNC"]["pattern"]
+        except FileNotFoundError:
+            pattern = _FALLBACK_RNC_PATTERN
     if not pattern:
         return False
     return re.fullmatch(pattern, str(value)) is not None
@@ -127,7 +134,13 @@ def encf_matches_xsd_facet(value: str | None, facets: dict[str, Any] | None = No
 
     if value is None:
         return False
-    data = facets or extract_tipo31_xsd_facets()
+    if facets is not None:
+        data = facets
+    else:
+        try:
+            data = extract_tipo31_xsd_facets()
+        except FileNotFoundError:
+            return re.fullmatch(_FALLBACK_ENCF_PATTERN, str(value)) is not None
     pattern = data["eNCF"]["pattern"]
     if not pattern:
         return False
