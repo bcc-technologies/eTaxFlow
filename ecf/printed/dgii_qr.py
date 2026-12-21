@@ -17,6 +17,7 @@ from urllib.parse import quote, urlencode
 import segno
 
 DGII_QR_BASE_URLS: dict[str, str] = {
+    "MOCK": "https://ecf.dgii.gov.do/testecf",
     "DEV": "https://ecf.dgii.gov.do/testecf",
     "PRE_CERTIFICATION": "https://ecf.dgii.gov.do/testecf",
     "TESTECF": "https://ecf.dgii.gov.do/testecf",

@@ -1,4 +1,4 @@
-"""DGII e-CF XML builders for Tipo 32, RFCE, Tipo 33, and Tipo 34.
+"""DGII e-CF XML builders for Tipo 31, Tipo 32, RFCE, Tipo 33, and Tipo 34.
 
 Follows Formato e-CF v1.0 element ordering, DD-MM-YYYY date formatting,
 2-decimal totals (up to 4 decimals for PrecioUnitarioItem), and omits empty
@@ -275,6 +275,42 @@ def _append_reference(root: etree._Element, reference: ECFReferenceInfo) -> None
     _sub(ref_el, "CodigoModificacion", reference.codigo_modificacion)
     if (reference.razon_modificacion or "").strip():
         _sub(ref_el, "RazonModificacion", _trunc(reference.razon_modificacion, 90))
+
+
+def build_tipo31_xml(
+    invoice: Invoice,
+    *,
+    signature_datetime: datetime | None = None,
+    allow_demo_encf: bool = False,
+) -> bytes:
+    """Build unsigned Tipo 31 (Factura de Crédito Fiscal Electrónica) XML."""
+    lines = _validate_common_invoice(
+        invoice,
+        expected_tipoe_cf="31",
+        allow_demo_encf=allow_demo_encf,
+        require_sequence_expiration=True,
+        require_customer_rnc=True,
+    )
+
+    root = etree.Element("ECF")
+    encabezado = etree.SubElement(root, "Encabezado")
+    _sub(encabezado, "Version", "1.0")
+
+    id_doc = etree.SubElement(encabezado, "IdDoc")
+    _sub(id_doc, "TipoeCF", "31")
+    _sub(id_doc, "eNCF", invoice.official_encf)
+    _sub(id_doc, "FechaVencimientoSecuencia", _fmt_date(invoice.sequence_expiration_date))
+    _sub(id_doc, "TipoIngresos", invoice.income_type.code)
+    _sub(id_doc, "TipoPago", invoice.payment_type.code)
+    if invoice.due_date is not None:
+        _sub(id_doc, "FechaLimitePago", _fmt_date(invoice.due_date))
+
+    _append_emisor(encabezado, invoice)
+    _append_comprador(encabezado, invoice, required=True)
+    _append_totales(encabezado, invoice, lines)
+    _append_detalles(root, lines)
+    _sub(root, "FechaHoraFirma", _fmt_datetime(_resolve_signature_datetime(invoice, signature_datetime)))
+    return etree.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
 def build_tipo32_xml(

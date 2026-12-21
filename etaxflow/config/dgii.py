@@ -67,6 +67,16 @@ def build_dgii_settings(*, debug: bool) -> dict[str, Any]:
         "ETAXFLOW_DGII_INBOUND_RATE_LIMIT_PER_MIN": env_int(
             "ETAXFLOW_DGII_INBOUND_RATE_LIMIT_PER_MIN", "60"
         ),
+        "ETAXFLOW_DGII_INBOUND_REQUIRE_AUTH": env_bool(
+            "ETAXFLOW_DGII_INBOUND_REQUIRE_AUTH", "false"
+        ),
+        "ETAXFLOW_DGII_INBOUND_SEED_TTL_SECONDS": env_int(
+            "ETAXFLOW_DGII_INBOUND_SEED_TTL_SECONDS", "300"
+        ),
+        "ETAXFLOW_DGII_INBOUND_TOKEN_TTL_SECONDS": env_int(
+            "ETAXFLOW_DGII_INBOUND_TOKEN_TTL_SECONDS", "3600"
+        ),
+        "ETAXFLOW_RECEIVER_RNC": os.getenv("ETAXFLOW_RECEIVER_RNC", ""),
         "ETAXFLOW_DGII_LOG_RAW_XML": env_bool("ETAXFLOW_DGII_LOG_RAW_XML", "false"),
         "ETAXFLOW_DGII_STORE_RAW_XML_DEFAULT": env_bool(
             "ETAXFLOW_DGII_STORE_RAW_XML_DEFAULT", "false"
