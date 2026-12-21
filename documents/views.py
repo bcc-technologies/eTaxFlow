@@ -1,8 +1,9 @@
 from pathlib import PurePosixPath, PureWindowsPath
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import SuspiciousFileOperation
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
 
@@ -25,15 +26,38 @@ def download_document(request, document_id):
     ):
         raise Http404
 
+    filename = PurePosixPath(document.original_filename.replace("\\", "/")).name or "document"
+
+    if (
+        getattr(settings, "MEDIA_STORAGE_BACKEND", "local") == "s3"
+        and getattr(settings, "MEDIA_S3_REDIRECT_DOWNLOADS", True)
+    ):
+        storage = document.file.storage
+        try:
+            if not storage.exists(stored_name):
+                raise Http404
+            presigned_url = storage.url(
+                stored_name,
+                parameters={
+                    "ResponseContentDisposition": f'attachment; filename="{filename}"',
+                    "ResponseContentType": "application/octet-stream",
+                },
+                expire=getattr(settings, "MEDIA_S3_PRESIGNED_TTL", 60),
+            )
+        except SuspiciousFileOperation as exc:
+            raise Http404 from exc
+        response = HttpResponseRedirect(presigned_url)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
     try:
         file_handle = document.file.open("rb")
     except (FileNotFoundError, SuspiciousFileOperation) as exc:
         raise Http404 from exc
 
-    filename = PurePosixPath(document.original_filename.replace("\\", "/")).name
     return FileResponse(
         file_handle,
         as_attachment=True,
-        filename=filename or "document",
+        filename=filename,
         content_type="application/octet-stream",
     )
