@@ -1,19 +1,40 @@
-"""
-Django settings for etaxflow project.
+"""Django settings for etaxflow project.
+
+Modularized via ``etaxflow.config.*`` builders to keep database, storage,
+security, and DGII/signing boundaries crisp and testable.
 """
 
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+
+from etaxflow.config.database import build_databases_config
+from etaxflow.config.dgii import build_dgii_settings
+from etaxflow.config.env import env_bool, env_csv, env_int
+from etaxflow.config.storage import build_storage_settings
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-dev-key")
-DEBUG = os.getenv("DEBUG", "True").lower() in {"1", "true", "yes", "on"}
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+DEBUG = env_bool("DEBUG", "True")
+
+_raw_secret = os.getenv("SECRET_KEY", "").strip()
+if not DEBUG:
+    if not _raw_secret or _raw_secret in {
+        "django-insecure-dev-key",
+        "replace-me-with-secure-key",
+    }:
+        raise ImproperlyConfigured(
+            "SECRET_KEY must be set to a non-default value when DEBUG=false."
+        )
+    SECRET_KEY = _raw_secret
+else:
+    SECRET_KEY = _raw_secret or "django-insecure-dev-key"
+
+ALLOWED_HOSTS = env_csv("ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -34,6 +55,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -61,17 +83,15 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "etaxflow.wsgi.application"
 
-DATABASES = {
+# Database & cache
+DATABASES = build_databases_config(base_dir=BASE_DIR, debug=DEBUG)
+
+CACHES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "etaxflow-default",
     }
 }
-
-if os.getenv("DATABASE_URL"):
-    import dj_database_url
-
-    DATABASES["default"] = dj_database_url.config(default=os.getenv("DATABASE_URL"))
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -85,41 +105,26 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
+# Static & media storage
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = os.getenv("MEDIA_ROOT", str(BASE_DIR / "media"))
+globals().update(build_storage_settings(debug=DEBUG))
 
-# Signing architecture placeholders. All defaults are disabled and test-safe;
-# Phase 015 does not implement XMLDSig or load any certificate/key material.
-SIGNING_MODE = os.getenv("SIGNING_MODE", "DISABLED")
-SIGNING_BACKEND = os.getenv("SIGNING_BACKEND", "NONE")
-SIGNING_ENABLED = os.getenv("SIGNING_ENABLED", "false").lower() in {
-    "1",
-    "true",
-    "yes",
-    "on",
-}
-SIGNING_ALLOW_TEST_ONLY = os.getenv("SIGNING_ALLOW_TEST_ONLY", "false").lower() in {
-    "1",
-    "true",
-    "yes",
-    "on",
-}
-SIGNING_CERT_PATH = os.getenv("SIGNING_CERT_PATH", "")
-SIGNING_KEY_PATH = os.getenv("SIGNING_KEY_PATH", "")
-SIGNING_PASS_ENV_VAR = os.getenv("SIGNING_PASS_ENV_VAR", "")
+# HTTPS / proxy settings (TLS terminated at edge: Cloud Run, Caddy/VPS, or Render)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = env_csv("CSRF_TRUSTED_ORIGINS")
+SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", "false")
+SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", "false" if DEBUG else "true")
+CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", "false" if DEBUG else "true")
+SECURE_HSTS_SECONDS = env_int("SECURE_HSTS_SECONDS", "0")
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", "false")
+SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", "false")
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
 
-# DGII service-contract placeholders. Defaults are mock/offline only and contain
-# no live endpoint or credential. Phase 019 adds no HTTP transport.
-DGII_ENVIRONMENT = os.getenv("DGII_ENVIRONMENT", "MOCK")
-DGII_SOFTWARE_NAME = os.getenv("DGII_SOFTWARE_NAME", "eTaxFlow")
-DGII_SOFTWARE_VERSION = os.getenv("DGII_SOFTWARE_VERSION", "MVP")
-DGII_SOFTWARE_TYPE = os.getenv("DGII_SOFTWARE_TYPE", "INTERNAL")
-DGII_URL_RECEPCION = os.getenv("DGII_URL_RECEPCION", "")
-DGII_URL_APROBACION_COMERCIAL = os.getenv("DGII_URL_APROBACION_COMERCIAL", "")
-DGII_URL_AUTENTICACION = os.getenv("DGII_URL_AUTENTICACION", "")
-DGII_LIVE_TRANSPORT_ENABLED = os.getenv(
-    "DGII_LIVE_TRANSPORT_ENABLED", "false"
-).lower() in {"1", "true", "yes", "on"}
+# DGII service-contract, signing placeholder, and lab-admin flags
+globals().update(build_dgii_settings(debug=DEBUG))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

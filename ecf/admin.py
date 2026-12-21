@@ -1,6 +1,13 @@
+from django.conf import settings
 from django.contrib import admin
 
+from invoicing.admin import InvoiceAdmin
+
+from .admin_actions import ECF_INVOICE_ADMIN_ACTIONS
 from .models import ECFDocument
+
+# Attach e-CF / e-NCF actions to InvoiceAdmin from the ecf layer (keeps invoicing acyclic).
+InvoiceAdmin.register_extension_actions(ECF_INVOICE_ADMIN_ACTIONS)
 
 
 @admin.register(ECFDocument)
@@ -17,6 +24,8 @@ class ECFDocumentAdmin(admin.ModelAdmin):
         "dgii_track_id",
         "created_at",
     )
+    list_select_related = ("invoice", "signed_by")
+    list_per_page = 50
     search_fields = ("invoice__internal_code", "dgii_track_id")
     list_filter = ("environment", "signing_status", "signing_mode", "dgii_status")
     readonly_fields = (
@@ -77,3 +86,9 @@ class ECFDocumentAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+
+if getattr(settings, "ETAXFLOW_ENABLE_LAB_ADMIN", False):
+    from .lab_admin import register_lab_admins
+
+    register_lab_admins()

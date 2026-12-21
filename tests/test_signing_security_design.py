@@ -10,7 +10,7 @@ from ecf.services.signing_placeholder import attempt_real_signing
 class SigningSecurityDesignTests(SimpleTestCase):
     def test_signing_defaults_are_disabled_and_test_safe(self):
         self.assertEqual(settings.SIGNING_MODE, "DISABLED")
-        self.assertEqual(settings.SIGNING_BACKEND, "NONE")
+        self.assertEqual(settings.ETAXFLOW_SIGNING_BACKEND, "NONE")
         self.assertFalse(settings.SIGNING_ENABLED)
         self.assertFalse(settings.SIGNING_ALLOW_TEST_ONLY)
         self.assertEqual(settings.SIGNING_CERT_PATH, "")
@@ -43,7 +43,9 @@ class SigningSecurityDesignTests(SimpleTestCase):
     def test_committed_docs_and_defaults_contain_no_secret_material_markers(self):
         repo_root = Path(__file__).resolve().parents[1]
         paths = [repo_root / "README.md", repo_root / "etaxflow" / "settings.py"]
+        paths.extend((repo_root / "etaxflow" / "config").glob("*.py"))
         paths.extend(repo_root.glob("CHECKPOINT_*.md"))
+        paths.extend((repo_root / "docs" / "checkpoints").glob("CHECKPOINT_*.md"))
         secret_markers = (
             "-----BEGIN PRIVATE KEY-----",
             "-----BEGIN RSA PRIVATE KEY-----",

@@ -7,6 +7,7 @@ documents against XSD. No network / remote schema fetching.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -99,8 +100,15 @@ def _parser_no_network(etree):
     )
 
 
-def _build_schema(etree, xsd_path: Path, *, allow_local_schema_repair: bool):
-    """Compile XMLSchema from local file; optionally stub missing type in-memory."""
+@lru_cache(maxsize=8)
+def _compile_schema_cached(
+    resolved_xsd_path: str,
+    mtime_ns: int,
+    allow_local_schema_repair: bool,
+):
+    """Compile and cache XMLSchema in memory, invalidated on file mtime change."""
+    etree = _require_lxml()
+    xsd_path = Path(resolved_xsd_path)
     raw = xsd_path.read_bytes()
     parser = _parser_no_network(etree)
     repair_applied = False
@@ -110,7 +118,7 @@ def _build_schema(etree, xsd_path: Path, *, allow_local_schema_repair: bool):
     try:
         schema_doc = etree.parse(str(xsd_path), parser)
         schema = etree.XMLSchema(schema_doc)
-        return schema, repair_applied, mode, notes
+        return schema, repair_applied, mode, tuple(notes)
     except etree.XMLSchemaParseError as strict_exc:
         notes.append(
             f"Strict local XSD compile failed: {strict_exc}. "
@@ -133,7 +141,19 @@ def _build_schema(etree, xsd_path: Path, *, allow_local_schema_repair: bool):
             "IndicadorServicioTodoIncluidoType so instance validation can run. "
             "Stub is NOT official DGII schema content."
         )
-        return schema, repair_applied, mode, notes
+        return schema, repair_applied, mode, tuple(notes)
+
+
+def _build_schema(etree, xsd_path: Path, *, allow_local_schema_repair: bool):
+    """Compile XMLSchema from local file; optionally stub missing type in-memory."""
+    resolved = str(xsd_path.resolve())
+    mtime_ns = xsd_path.stat().st_mtime_ns
+    schema, repair_applied, mode, notes = _compile_schema_cached(
+        resolved,
+        mtime_ns,
+        allow_local_schema_repair,
+    )
+    return schema, repair_applied, mode, list(notes)
 
 
 def validate_xml_bytes_against_xsd(

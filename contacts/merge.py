@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 from django.apps import apps
 from django.db import transaction
 
-from audit.models import AuditEvent
+from audit.services import record_audit_event
 from contacts.models import Contact
-from core.seed_demo import is_demo_contact_natural_key
+from contacts.natural_keys import is_demo_contact_natural_key
 
 
 class ContactMergeError(ValueError):
@@ -171,7 +171,7 @@ def apply_merge_plan(plan: ContactMergePlan) -> dict:
 
         changed = bool(repointed or deactivated)
         if changed:
-            AuditEvent.objects.create(
+            record_audit_event(
                 event_type="contact_duplicate_merged",
                 entity_type="Contact",
                 entity_id=plan.keeper.pk,

@@ -26,9 +26,16 @@ class Contact(models.Model):
     phone = models.CharField(max_length=50, blank=True)
     email = models.EmailField(blank=True)
     tax_category = models.CharField(max_length=50, blank=True)
+    notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["contact_type", "rnc_or_id"], name="contact_type_rnc_idx"),
+            models.Index(fields=["rnc_or_id"], name="contact_rnc_idx"),
+        ]
 
     def __str__(self):
         return self.commercial_name or self.legal_name

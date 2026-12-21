@@ -26,6 +26,8 @@ Terminate HTTPS at an approved reverse proxy or load balancer. Redirect HTTP to 
 
 Use a dedicated staging database with least-privilege credentials and encryption at rest where available. Media storage must be private by default, access-controlled, and separated from production. Uploaded documents can contain sensitive invoice data; do not copy production data into staging unless it has been sanitized and approved. Generated XML/PDF drafts remain non-production artifacts.
 
+The application does not publish `MEDIA_ROOT` at `/media/`; document downloads require authentication and the Django `documents.view_document` permission. This access control is separate from durability: files on Render's ephemeral filesystem can disappear on restart, redeploy, or instance replacement. Durable uploads require an attached persistent disk mounted at `MEDIA_ROOT` or private object storage, plus an approved backup and retention policy. The download endpoint alone is not a storage backup.
+
 ## Backups and rollback
 
 Before each release, take an encrypted staging database backup and record its retention period. Test restore procedures on a schedule. A rollback consists of disabling the release, restoring the prior application artifact, applying only a reviewed reverse-compatible migration plan, and restoring the database backup if data integrity requires it. Certificate/private-key backup and recovery are intentionally out of scope until an approved production signing design exists.

@@ -2,7 +2,18 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Q
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+
+from audit.services import record_audit_event
+from invoicing.services import (
+    VALID_INVOICE_TRANSITIONS,
+    recalculate_invoice_totals,
+    transition_invoice_status,
+    validate_issued_invoice_immutability,
+)
 
 
 class Invoice(models.Model):
@@ -60,87 +71,74 @@ class Invoice(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    VALID_TRANSITIONS = {
-        "DRAFT": {"REVIEWED", "CANCELLED"},
-        "REVIEWED": {"APPROVED", "CANCELLED"},
-        "APPROVED": {"ISSUED", "CANCELLED"},
-        "ISSUED": {"ARCHIVED"},
-        "CANCELLED": {"ARCHIVED"},
-        "ARCHIVED": set(),
-    }
+    class Meta:
+        indexes = [
+            models.Index(fields=["lifecycle_status", "issue_date"], name="inv_status_issue_idx"),
+            models.Index(fields=["created_at"], name="inv_created_idx"),
+            models.Index(fields=["official_ncf"], name="inv_official_ncf_idx"),
+            models.Index(fields=["official_encf"], name="inv_official_encf_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["official_encf"],
+                condition=Q(official_encf__isnull=False) & ~Q(official_encf=""),
+                name="uniq_invoice_nonempty_official_encf",
+            ),
+        ]
+
+    VALID_TRANSITIONS = VALID_INVOICE_TRANSITIONS
 
     def save(self, *args, **kwargs):
-        old = Invoice.objects.filter(pk=self.pk).first() if self.pk else None
-        if old and old.lifecycle_status == "ISSUED" and self.lifecycle_status == "ISSUED":
-            if old.customer_id != self.customer_id:
-                raise ValidationError("Issued invoices cannot change customer.")
-            if old.issue_date != self.issue_date:
-                raise ValidationError("Issued invoices cannot change issue date.")
-            if old.official_ncf != self.official_ncf:
-                raise ValidationError("Issued invoices cannot change official NCF.")
-            if old.official_encf != self.official_encf:
-                raise ValidationError("Issued invoices cannot change official e-NCF.")
-            if old.fiscal_document_type_ref_id != self.fiscal_document_type_ref_id:
-                raise ValidationError("Issued invoices cannot change fiscal document type.")
-
-        if old and old.lifecycle_status != self.lifecycle_status:
-            from audit.models import AuditEvent
-
-            actor = getattr(self, "_transition_actor", self.created_by)
-            AuditEvent.objects.create(
-                event_type="invoice_status_changed",
-                entity_type="Invoice",
-                entity_id=self.pk,
-                message=f"Invoice status changed from {old.lifecycle_status} to {self.lifecycle_status}",
-                metadata={"from_status": old.lifecycle_status, "to_status": self.lifecycle_status},
-                actor=actor,
+        is_new = self.pk is None
+        old = (
+            Invoice.objects.only(
+                "lifecycle_status",
+                "customer_id",
+                "issue_date",
+                "official_ncf",
+                "official_encf",
+                "fiscal_document_type_ref_id",
             )
-            if hasattr(self, "_transition_actor"):
-                del self._transition_actor
-        super().save(*args, **kwargs)
-        self._recalculate_totals()
+            .filter(pk=self.pk)
+            .first()
+            if not is_new
+            else None
+        )
+        validate_issued_invoice_immutability(old, self)
+
+        status_changed = bool(old and old.lifecycle_status != self.lifecycle_status)
+        actor = getattr(self, "_transition_actor", self.created_by)
+        if hasattr(self, "_transition_actor"):
+            del self._transition_actor
+
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if status_changed:
+                record_audit_event(
+                    event_type="invoice_status_changed",
+                    entity_type="Invoice",
+                    entity_id=self.pk,
+                    message=f"Invoice status changed from {old.lifecycle_status} to {self.lifecycle_status}",
+                    metadata={"from_status": old.lifecycle_status, "to_status": self.lifecycle_status},
+                    actor=actor,
+                )
+
+        if not is_new and not status_changed and kwargs.get("update_fields") is None:
+            self._recalculate_totals()
 
     def _recalculate_totals(self):
-        lines = self.lines.all()
-        subtotal = sum((line.quantity * line.unit_price for line in lines), Decimal("0.00"))
-        discount_total = sum((line.discount_amount for line in lines), Decimal("0.00"))
-        tax_total = sum((line.tax_amount for line in lines), Decimal("0.00"))
-        grand_total = subtotal - discount_total + tax_total
-        self.subtotal = subtotal
-        self.tax_total = tax_total
-        self.discount_total = discount_total
-        self.grand_total = grand_total
-        Invoice.objects.filter(pk=self.pk).update(
-            subtotal=subtotal,
-            tax_total=tax_total,
-            discount_total=discount_total,
-            grand_total=grand_total,
-        )
+        recalculate_invoice_totals(self)
 
     def __str__(self):
         return self.internal_code
 
     def _transition_status(self, to_status, actor=None, require_approver=False):
-        if to_status not in self.VALID_TRANSITIONS.get(self.lifecycle_status, set()):
-            raise ValidationError(
-                f"Cannot transition invoice from {self.lifecycle_status} to {to_status}."
-            )
-
-        if to_status == "APPROVED" and require_approver and not actor:
-            raise ValidationError("Approval requires an approving user.")
-
-        if to_status == "ISSUED":
-            if not self.lines.exists():
-                raise ValidationError("Issued invoice must have at least one invoice line.")
-            if self.grand_total <= Decimal("0.00"):
-                raise ValidationError("Issued invoice must have a positive grand total.")
-
-        self.lifecycle_status = to_status
-        if to_status == "APPROVED":
-            self.approved_by = actor
-        if actor is not None:
-            self._transition_actor = actor
-        self.save()
+        transition_invoice_status(
+            self,
+            to_status,
+            actor=actor,
+            require_approver=require_approver,
+        )
 
     def mark_reviewed(self):
         self._transition_status("REVIEWED")
@@ -273,8 +271,22 @@ class InvoiceLine(models.Model):
         super().save(*args, **kwargs)
         self.invoice._recalculate_totals()
 
+    def delete(self, *args, **kwargs):
+        if self.invoice_id and self.invoice.lifecycle_status == "ISSUED" and not getattr(self, "_allow_issued_edit", False):
+            raise ValidationError("Cannot delete invoice lines for an issued invoice.")
+        return super().delete(*args, **kwargs)
+
     class Meta:
         ordering = ["line_order"]
 
     def __str__(self):
         return self.description
+
+
+@receiver(post_delete, sender=InvoiceLine)
+def _recalculate_invoice_totals_on_line_delete(sender, instance, **kwargs):
+    if not instance.invoice_id:
+        return
+    invoice = Invoice.objects.filter(pk=instance.invoice_id).first()
+    if invoice is not None:
+        invoice._recalculate_totals()

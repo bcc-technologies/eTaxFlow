@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
 
@@ -15,10 +15,26 @@ class InternalDocumentCode(models.Model):
 
     @classmethod
     def generate_code(cls, prefix, year):
-        record, created = cls.objects.get_or_create(prefix=prefix, year=year, defaults={"last_number": 0})
-        record.last_number += 1
-        record.save(update_fields=["last_number"])
-        return f"BCC-{prefix}-{year}-{record.last_number:06d}"
+        with transaction.atomic():
+            record = (
+                cls.objects.select_for_update()
+                .filter(prefix=prefix, year=year)
+                .first()
+            )
+            if record is None:
+                try:
+                    with transaction.atomic():
+                        record = cls.objects.create(
+                            prefix=prefix,
+                            year=year,
+                            last_number=0,
+                        )
+                except IntegrityError:
+                    pass
+                record = cls.objects.select_for_update().get(prefix=prefix, year=year)
+            record.last_number += 1
+            record.save(update_fields=["last_number"])
+            return f"BCC-{prefix}-{year}-{record.last_number:06d}"
 
     def __str__(self):
         return f"{self.prefix}-{self.year}-{self.last_number}"
