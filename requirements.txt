@@ -13,3 +13,5 @@ django-storages[s3]>=1.14,<2
 # DGII certification XMLDSig cryptography and HTTP transport (disabled by default).
 cryptography>=43,<47
 httpx>=0.27,<1
+# Pure-Python QR matrix generator for DGII Printed Representation (RI) PDFs.
+segno>=1.6,<2
